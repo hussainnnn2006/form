@@ -1,0 +1,540 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Founder Fitness Index™ (FFI)</title>
+  <meta name="theme-color" content="#0ea5ff" />
+
+  <style>
+    :root{
+      --bg: #0b0f1a;
+      --panel: #121826;
+      --text: #e5e7eb;
+      --muted: #94a3b8;
+      --accent: #0ea5ff;
+      --accent-2: #7c3aed;
+      --error: #ef4444;
+      --success: #22c55e;
+      --border: #1f2937;
+    }
+    *{box-sizing:border-box}
+    html,body{height:100%}
+    body{
+      margin:0;
+      font-family: system-ui, -apple-system, Segoe UI, Roboto, Helvetica, Arial, "Apple Color Emoji","Segoe UI Emoji";
+      color:var(--text);
+      background: radial-gradient(1200px 600px at 20% -10%, #0ea5ff22, transparent 70%),
+                  radial-gradient(1200px 600px at 80% 110%, #7c3aed22, transparent 70%),
+                  var(--bg);
+      overflow-x:hidden;
+    }
+
+    /* Optional background video */
+    .bg-video{
+      position:fixed; inset:0; z-index:-1; object-fit:cover; width:100%; height:100%;
+      filter:brightness(.35) saturate(1.2) blur(2px);
+      pointer-events:none;
+    }
+
+    .container{ max-width: 980px; margin: 32px auto; padding: 0 20px; }
+    .card{
+      background: linear-gradient(180deg, #151b2c 0%, #0e1424 100%);
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      box-shadow: 0 30px 80px rgba(0,0,0,.45);
+      overflow:hidden;
+    }
+    .header{
+      padding: 32px 28px;
+      background: linear-gradient(135deg, rgba(14,165,255,.25), rgba(124,58,237,.25));
+      border-bottom: 1px solid var(--border);
+    }
+    .brand{ display:flex; align-items:center; gap:14px; }
+    .brand h1{ font-size:1.8rem; margin:0; }
+    .brand p{ margin:0; color:var(--muted) }
+
+    .progress{ height:8px; background:#0d1323; position:relative; width:100%;
+      border-top:1px solid var(--border); border-bottom:1px solid var(--border); }
+    .progress .fill{
+      position:absolute; left:0; top:0; bottom:0;
+      width:0%; transition: width .25s ease;
+      background: linear-gradient(90deg, var(--accent) 0%, var(--accent-2) 100%);
+      box-shadow: 0 0 18px #0ea5ff77;
+    }
+    .progress-text{ font-size:.9rem; color:var(--muted); padding:12px 20px; border-bottom:1px solid var(--border); }
+
+    .section{ padding:28px; }
+    .screen{ display:none; }
+    .screen.active{ display:block; }
+
+    .row{ display:flex; gap:14px; }
+    .row > .col{ flex:1; }
+
+    .label{ color:#cbd5e1; margin-bottom:8px; display:block; }
+    .input{
+      width:100%; background:#0b1120; color:var(--text);
+      border:1px solid #1f2937; border-radius:10px; padding:12px 14px; font-size:1rem; outline:none;
+    }
+    .input:focus{ border-color:var(--accent); box-shadow:0 0 0 3px #0ea5ff33; }
+
+    .question-number{ color:#93c5fd; margin-bottom:8px; font-weight:600; }
+    .question-text{ font-size:1.15rem; line-height:1.45; margin-bottom:20px; }
+
+    .scale{ display:grid; grid-template-columns: repeat(5, 1fr); gap:10px; }
+    .scale .opt{
+      padding:14px; text-align:center; cursor:pointer;
+      background:#0b1120; border:1px solid #1f2937; border-radius:12px;
+      transition:all .2s ease;
+    }
+    .scale .opt:hover{ border-color:#334155; transform:translateY(-1px); }
+    .scale .opt.selected{
+      border-color:var(--accent);
+      background: linear-gradient(135deg, #0ea5ff22, #7c3aed22);
+      box-shadow: 0 10px 24px #0ea5ff22;
+    }
+    .opt .num{ font-size:1.3rem; font-weight:700; display:block; }
+    .opt .lbl{ font-size:.8rem; color:var(--muted); display:block; margin-top:4px; }
+
+    .actions{ display:flex; gap:12px; margin-top:24px; }
+    .btn{
+      appearance:none; border:none; border-radius:10px; padding:14px 20px;
+      font-weight:700; cursor:pointer; background:#0b1120; color:var(--text);
+      border:1px solid #1f2937;
+    }
+    .btn:hover{ border-color:#334155; }
+    .btn.primary{
+      background: linear-gradient(135deg, var(--accent), var(--accent-2));
+      border:none; box-shadow:0 12px 28px #0ea5ff44; color:white;
+    }
+    .btn.primary:disabled{ opacity:.5; cursor:not-allowed; box-shadow:none; }
+    .btn.secondary{ background:#0b1120; }
+
+    .error{ display:none; color:#fecaca; background:#7f1d1d; padding:10px 12px;
+      border-radius:10px; margin:10px 0; border:1px solid #ef444477; }
+
+    .success{ text-align:center; }
+    .pill{
+      display:inline-block; padding:8px 12px; border-radius:999px;
+      border:1px solid #1f2937; background:#0b1120; color:#93c5fd; font-weight:600;
+    }
+    .link-btn{
+      display:inline-block; margin-top:16px; padding:12px 18px; border-radius:10px;
+      text-decoration:none; color:white;
+      background: linear-gradient(135deg, var(--accent), var(--accent-2));
+    }
+
+    @media (max-width:640px){
+      .section{ padding:20px; }
+      .row{ flex-direction:column; }
+      .scale{ grid-template-columns: repeat(3, 1fr); }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Optional background video; remove this <video> if you don't use an asset -->
+  <video class="bg-video" autoplay muted loop playsinline>
+    <!-- /earth.mp4 -->
+  </video>
+
+  <div class="container">
+    <div class="card">
+      <div class="header">
+        <div class="brand">
+          <h1>🚀 Founder Fitness Index™</h1>
+          <p>Discover your founder archetype and unlock the next growth path</p>
+        </div>
+      </div>
+
+      <div class="progress"><div id="progressFill" class="fill"></div></div>
+      <div id="progressText" class="progress-text">Ready to begin</div>
+
+      <div class="section">
+
+        <!-- WELCOME -->
+        <div id="welcomeScreen" class="screen active">
+          <div class="row">
+            <div class="col">
+              <label class="label" for="userName">Your Full Name *</label>
+              <input id="userName" class="input" type="text" placeholder="Enter your full name" required>
+            </div>
+            <div class="col">
+              <label class="label" for="userEmail">Your Email *</label>
+              <input id="userEmail" class="input" type="email" placeholder="your@email.com" required>
+            </div>
+          </div>
+          <div id="welcomeError" class="error"></div>
+          <div class="actions" style="margin-top:18px">
+            <button class="btn primary" onclick="startAssessment()">Start Assessment</button>
+          </div>
+          <p style="margin-top:12px;color:#64748b">
+            ~15–20 minutes • 145 questions • Honest answers = useful insights
+          </p>
+        </div>
+
+        <!-- QUESTIONS -->
+        <div id="questionScreen" class="screen">
+          <div class="question-number"><span id="qn">Question 1 of 145</span></div>
+          <div class="question-text" id="qt">Loading question…</div>
+          <div class="scale" id="scale"></div>
+          <div class="actions">
+            <button class="btn secondary" onclick="prev()">← Previous</button>
+            <button id="nextBtn" class="btn primary" onclick="next()" disabled>Next →</button>
+          </div>
+        </div>
+
+        <!-- SUBMIT -->
+        <div id="submitScreen" class="screen">
+          <div class="success">
+            <div style="font-size:48px;">🎉</div>
+            <h2>You're all done!</h2>
+            <p>Click submit to receive your detailed FFI report.</p>
+            <div id="submitError" class="error"></div>
+            <div class="actions" style="justify-content:center">
+              <button id="submitBtn" class="btn primary" onclick="submitForm()">Submit & Get Results</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- SUCCESS -->
+        <div id="successScreen" class="screen">
+          <div class="success">
+            <div style="font-size:48px;color:#22c55e">✅</div>
+            <h2>Report request queued</h2>
+            <p>Your report is being generated. You’ll receive an email with your PDF and link.</p>
+            <div style="margin-top:10px">
+              <span class="pill">Submission ID: <span id="subId">—</span></span>
+            </div>
+            <p id="statusText" style="margin-top:12px">Status: <strong>IN_PROGRESS</strong></p>
+            <a id="reportLink" class="link-btn" target="_blank" style="display:none">Open Your Report</a>
+          </div>
+        </div>
+
+      </div>
+    </div>
+  </div>
+
+  <script>
+    /*************** CONFIG ****************/
+    const API_URL = 'https://script.google.com/macros/s/AKfycbxldtk8GTSgkfIMMQEOF_MsADmzLRrVFVYBdDswaRj1ttpEnr7QEh404wGyAXKGiCrnBw/exec';
+    const EXPECTED = 145;
+
+    /*************** STATE ****************/
+    let questions = [];
+    let answers = new Array(EXPECTED).fill(null);
+    let cur = 0;
+    let name = '';
+    let email = '';
+    let pollingTimer = null;
+
+    /*************** QUESTIONS *************/
+    const baseQuestions = [
+      "I take meaningful action even when I don’t have complete clarity.",
+      "I often prioritize shipping over perfection.",
+      "I move fast when something matters, even if it’s messy.",
+      "I prefer experimentation over overthinking.",
+      "I stick to commitments even when initial motivation fades.",
+      "I track my own goals weekly without needing reminders.",
+      "I treat procrastination like a red flag, not a norm.",
+      "I measure progress by what I’ve executed, not just planned.",
+      "I break large goals into immediate, actionable steps.",
+      "I get more done in chaos than in comfort.",
+      "I hold myself fully accountable for my execution — even when nobody’s watching.",
+      "I don’t rely on praise or pressure to get important work done.",
+      "I often say, “This is on me” — instead of blaming others.",
+      "I recover quickly from personal mistakes and course-correct fast.",
+      "I see feedback (even harsh) as data, not personal judgment.",
+      "I track my failures as seriously as my wins.",
+      "I make tough decisions even if it costs me approval.",
+      "I rarely make excuses, even when things go wrong.",
+      "I expect more from myself than others expect of me.",
+      "I see my patterns and actively work to evolve them.",
+      "I stay calm and centered during high-pressure moments.",
+      "I rarely take feedback personally.",
+      "I can separate emotion from decision-making under stress.",
+      "I don’t spiral when things go wrong unexpectedly.",
+      "I recover emotionally faster than most people around me.",
+      "I avoid lashing out or blaming others when I’m overwhelmed.",
+      "I maintain my energy even when the external world is chaotic.",
+      "I make space to pause and breathe before reacting.",
+      "I don’t let insecurity dictate how I show up.",
+      "I rarely let ego override logic in tense situations.",
+      "I break down complex problems into clear components.",
+      "I can articulate the “why” behind my decisions.",
+      "I use mental models or frameworks to guide tough choices.",
+      "I can zoom out and think long-term when under pressure.",
+      "I default to root-cause analysis when something breaks.",
+      "I regularly update my assumptions as I learn.",
+      "I ask myself: “What would break this system?”",
+      "I don’t confuse motion with progress.",
+      "I prioritize based on value, not urgency.",
+      "I can see the unintended consequences of fast decisions.",
+      "I delay decisions until I get external approval.",
+      "I often wait until things are perfect before I share them.",
+      "I hesitate to take bold risks unless I know they’ll work.",
+      "I worry about how others will perceive my failures.",
+      "I tend to over-plan to avoid uncertainty.",
+      "I value being seen as 'smart' more than actually testing ideas.",
+      "I avoid doing things that might make me look foolish.",
+      "I try to avoid visible mistakes, even if it slows down progress.",
+      "I fear being judged more than I fear not executing.",
+      "I play it safe when others are watching.",
+      "I see failure as part of the process — not a sign to quit.",
+      "I'm willing to look stupid in pursuit of something I believe in.",
+      "I recover quickly after setbacks without emotional residue.",
+      "I build even when there's no validation yet.",
+      "I've worked through uncertainty without losing momentum.",
+      "I can stay focused on my goals even in messy environments.",
+      "I don't need perfect conditions to take action.",
+      "I view problems as puzzles, not barriers.",
+      "I embrace discomfort when I know it leads to growth.",
+      "I often outlast others simply by not giving up.",
+      "I actively seek feedback from people who will challenge me.",
+      "I've changed my mind on core beliefs after learning new things.",
+      "I respect people who disagree with me — if they're thoughtful.",
+      "I view constructive criticism as a gift, not an attack.",
+      "I can admit when I've been wrong — without defensiveness.",
+      "I'm open to changing my approach, even if it costs sunk effort.",
+      "I learn more from people who challenge me than from those who agree.",
+      "I reflect on my thinking patterns regularly.",
+      "I ask for second opinions when making high-stakes decisions.",
+      "I don't confuse confidence with correctness.",
+      "I don't wait for permission to take initiative.",
+      "I work best when trusted to make my own decisions.",
+      "I am comfortable navigating ambiguity without constant feedback.",
+      "I hold myself to high standards even when no one is watching.",
+      "I lead myself first before expecting others to follow.",
+      "I take ownership for outcomes, even in team settings.",
+      "I build momentum without needing daily check-ins or pressure.",
+      "I feel confident starting something completely from scratch.",
+      "I can make decisions without needing consensus.",
+      "I prefer autonomy over control — even if it means more responsibility.",
+      "I can be vulnerable in high-stakes conversations without losing credibility.",
+      "People know what to expect from me emotionally.",
+      "I don't ghost or withdraw when conflict arises.",
+      "I follow through on what I say — even when it's hard.",
+      "I ask for help when I need it.",
+      "I can give tough feedback without being disrespectful.",
+      "I create space for others to be honest with me.",
+      "I can be direct without creating unnecessary friction.",
+      "I keep commitments even when my energy is low.",
+      "I strive to be the same person privately and publicly.",
+      "I often think in terms of decades, not just months.",
+      "I care more about creating value than being liked.",
+      "I want my work to outlast me.",
+      "I invest in things even if they don't pay off immediately.",
+      "I measure success by impact, not just income.",
+      "I'm willing to sacrifice short-term gains for long-term results.",
+      "I stay loyal to ideas even when they're hard to explain.",
+      "I focus on building things that create lasting change.",
+      "I care about the \"why\" behind what I'm doing.",
+      "I'm driven by meaning more than momentum.",
+      "I can turn ideas into revenue even without funding.",
+      "I ask for help, money, or partnerships when needed.",
+      "I build prototypes or tests with whatever tools I have.",
+      "I regularly think about business models and monetization.",
+      "I can prioritize what moves the needle financially.",
+      "I sell before I over-build.",
+      "I figure out low-cost paths to validate demand.",
+      "I stay grounded in financial reality even while dreaming big.",
+      "I am comfortable charging for my services or products.",
+      "I build to fund the vision, not wait for fundraising.",
+      "I break complex problems into clear systems.",
+      "I regularly apply frameworks to guide decisions.",
+      "I often evaluate second-order effects of my actions.",
+      "I step back to reassess strategy when needed.",
+      "I ask: 'What would break this plan?' before launching.",
+      "I reflect on how I think and make decisions.",
+      "I notice my cognitive biases during critical decisions.",
+      "I regularly test my assumptions.",
+      "I catch myself when I'm rationalizing emotionally.",
+      "I ask others to challenge my thinking.",
+      "I ask: What are the base facts here?",
+      "I resist using jargon unless I understand it deeply.",
+      "I can build arguments from zero without borrowing opinions.",
+      "I pivot when data contradicts my belief.",
+      "I embrace 'I don't know' as a sign of strength.",
+      "I synthesize ideas from multiple disciplines.",
+      "I value truth over being right.",
+      "I act even when no one is watching or rewarding me.",
+      "I work on things that deeply matter to me.",
+      "I choose discomfort when purpose demands it.",
+      "I seek credit when things go right.",
+      "I need others to validate my efforts constantly.",
+      "I often downplay my ideas in fear of judgment.",
+      "I hide weaknesses instead of sharing them.",
+      "I choose legacy over likes.",
+      "I invest in impact that may not pay off short term.",
+      "I update my worldview when proven wrong.",
+      "I ask why multiple times to reach core truth.",
+      "I feel energized when solving meaningful problems.",
+      "I regularly reflect on whether I'm living in alignment.",
+      "I question if a path is worth pursuing before I execute.",
+      "I welcome contradiction as a sign to pause and review.",
+      "I find it hard to share credit.",
+      "I avoid visibility unless I'm 100% ready.",
+      "I often ask 'What's the real problem behind this problem?'"
+    ];
+
+    function padQuestionsToExpected() {
+      questions = baseQuestions.slice(0, EXPECTED);
+      while (questions.length < EXPECTED) {
+        questions.push(`(Placeholder) Statement ${questions.length + 1}`);
+      }
+    }
+
+    function startAssessment(){
+      name  = document.getElementById('userName').value.trim();
+      email = document.getElementById('userEmail').value.trim();
+      if (!name || !email) return showError('welcomeError','Please enter your name and email');
+      if (!/^\S+@\S+\.\S+$/.test(email)) return showError('welcomeError','Please enter a valid email address');
+      hideError('welcomeError');
+
+      document.getElementById('welcomeScreen').classList.remove('active');
+      document.getElementById('questionScreen').classList.add('active');
+
+      renderQuestion();
+      updateProgress();
+    }
+
+    function renderQuestion(){
+      document.getElementById('qn').textContent = `Question ${cur + 1} of ${questions.length}`;
+      document.getElementById('qt').textContent = questions[cur];
+
+      const scale = document.getElementById('scale');
+      scale.innerHTML = '';
+      const labels = ['Strongly Disagree','Disagree','Neutral','Agree','Strongly Agree'];
+      for (let i=1;i<=5;i++){
+        const d = document.createElement('div');
+        d.className = 'opt' + (answers[cur] === i ? ' selected' : '');
+        d.onclick = () => select(i);
+        d.innerHTML = `<span class="num">${i}</span><span class="lbl">${labels[i-1]}</span>`;
+        scale.appendChild(d);
+      }
+      document.getElementById('nextBtn').disabled = (answers[cur] == null);
+      updateProgress();
+    }
+
+    function select(val){
+      answers[cur] = val;
+      const opts = document.querySelectorAll('#scale .opt');
+      opts.forEach(o => o.classList.remove('selected'));
+      opts[val-1].classList.add('selected');
+      document.getElementById('nextBtn').disabled = false;
+    }
+
+    function prev(){ if (cur > 0){ cur--; renderQuestion(); } }
+    function next(){
+      if (answers[cur] == null){ alert('Please select an answer before continuing'); return; }
+      if (cur < questions.length - 1){ cur++; renderQuestion(); }
+      else {
+        document.getElementById('questionScreen').classList.remove('active');
+        document.getElementById('submitScreen').classList.add('active');
+        document.getElementById('progressFill').style.width = '100%';
+        document.getElementById('progressText').textContent = 'All questions completed (100%)';
+      }
+    }
+
+    function updateProgress(){
+      const done = answers.filter(a => a != null).length;
+      const pct = Math.round((done / questions.length) * 100);
+      document.getElementById('progressFill').style.width = pct + '%';
+      document.getElementById('progressText').textContent = `${done} of ${questions.length} completed (${pct}%)`;
+    }
+
+    async function submitForm(){
+      const submitBtn = document.getElementById('submitBtn');
+      const submitError = document.getElementById('submitError');
+
+      const idx = answers.findIndex(a => a == null);
+      if (idx !== -1) return showError('submitError', `Please answer question ${idx+1} before submitting`);
+
+      submitBtn.disabled = true;
+      submitBtn.textContent = 'Submitting…';
+
+      try{
+        const payload = { email, name, responses: answers, dryRun: false };
+        const res = await fetch(API_URL, {
+          method: 'POST',
+          headers: { 'Content-Type':'application/json' },
+          mode: 'cors',
+          body: JSON.stringify(payload)
+        });
+
+        let data = {};
+        try { data = await res.json(); } catch(_){}
+
+        if (!res.ok || !data || data.ok !== true){
+          throw new Error((data && data.error) || `HTTP ${res.status}`);
+        }
+
+        document.getElementById('submitScreen').classList.remove('active');
+        document.getElementById('successScreen').classList.add('active');
+
+        const sid = data.submissionId || 'UNKNOWN';
+        document.getElementById('subId').textContent = sid;
+        document.getElementById('statusText').textContent = 'Status: IN_PROGRESS';
+        startPolling(sid);
+
+      }catch(err){
+        console.error('Submit failed:', err);
+        showError('submitError', 'Submission error. Please try again.');
+        submitBtn.disabled = false;
+        submitBtn.textContent = 'Submit & Get Results';
+      }
+    }
+
+    async function pollStatus(submissionId){
+      try{
+        const url = API_URL + '?submissionId=' + encodeURIComponent(submissionId);
+        const res = await fetch(url, { method:'GET', mode:'cors' });
+        const data = await res.json();
+        const st = (data && data.queueStatus) ? String(data.queueStatus).toUpperCase() : 'UNKNOWN';
+        document.getElementById('statusText').textContent = 'Status: ' + st;
+
+        if (st === 'DONE' || st === 'ERROR'){
+          stopPolling();
+          const btn = document.getElementById('reportLink');
+          btn.style.display = 'inline-block';
+          btn.textContent = (st === 'DONE') ? 'Your PDF has been emailed' : 'Processing failed — check inbox';
+          btn.href = '#';
+          btn.onclick = function(e){
+            e.preventDefault();
+            alert('Check your email for the PDF & report link. If not found, check spam.');
+          };
+        }
+      }catch(err){
+        console.warn('Poll error', err);
+      }
+    }
+    function startPolling(submissionId){
+      stopPolling();
+      pollingTimer = setInterval(() => pollStatus(submissionId), 5000);
+      pollStatus(submissionId);
+    }
+    function stopPolling(){
+      if (pollingTimer){ clearInterval(pollingTimer); pollingTimer = null; }
+    }
+
+    function showError(id, msg){
+      const el = document.getElementById(id);
+      el.textContent = msg; el.style.display = 'block';
+    }
+    function hideError(id){
+      const el = document.getElementById(id);
+      el.textContent = ''; el.style.display = 'none';
+    }
+
+    // Init
+    window.addEventListener('load', function(){
+      padQuestionsToExpected();
+      // restore from localStorage (optional)
+      // (keep simple for static HTML version)
+      renderQuestion();
+      updateProgress();
+    });
+  </script>
+</body>
+</html>
